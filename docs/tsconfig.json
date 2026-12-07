@@ -1,0 +1,23 @@
+{
+  "compilerOptions": {
+    "target": "es2020",
+    "module": "commonjs",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "lib": [
+      "es2020",
+      "dom"
+    ]
+  },
+  "include": [
+    "src/health/limits.ts",
+    "src/health/sleepAlert.ts",
+    "src/health/reminderSchedule.ts",
+    "src/health/format.ts",
+    "src/health/api.ts",
+    "src/health/copy.ts",
+    "server/src",
+    "__tests__"
+  ]
+}
