@@ -1,0 +1,13 @@
+import React, {useEffect, useState} from 'react';
+import {Alert, StyleSheet, Text, TextInput, TouchableOpacity, View} from 'react-native';
+import {StorageService} from '../../storage/asyncStorageService';
+
+const KEY = 'komore.focus.settings';
+export const FocusScreen: React.FC = () => {
+  const [minutes, setMinutes] = useState('25'); const [seconds, setSeconds] = useState(1500); const [running, setRunning] = useState(false); const [task, setTask] = useState('Deep work');
+  useEffect(() => { StorageService.getItem<any>(KEY).then(v => v && setMinutes(String(v.minutes || 25))); }, []);
+  useEffect(() => { if (!running) return; const id = setInterval(() => setSeconds(s => { if (s <= 1) { setRunning(false); Alert.alert('Session complete', 'Great work. Take a short break and hydrate.'); return 0; } return s - 1; }), 1000); return () => clearInterval(id); }, [running]);
+  const start = () => { const value = Math.max(1, Number(minutes) || 25); setSeconds(value * 60); setRunning(true); StorageService.setItem(KEY, {minutes: value}); };
+  return <View style={styles.screen}><Text style={styles.eyebrow}>FOCUS SESSION</Text><Text style={styles.title}>Protect your attention.</Text><TextInput style={styles.input} value={task} onChangeText={setTask} placeholder="Task" placeholderTextColor="#64748B"/><View style={styles.timer}><Text style={styles.clock}>{String(Math.floor(seconds / 60)).padStart(2,'0')}:{String(seconds % 60).padStart(2,'0')}</Text><Text style={styles.sub}>{running ? 'Distractions are paused' : 'Choose a duration and begin'}</Text></View><TextInput style={styles.input} value={minutes} onChangeText={setMinutes} keyboardType="number-pad" placeholder="Minutes" placeholderTextColor="#64748B"/><TouchableOpacity style={styles.button} onPress={() => running ? setRunning(false) : start()}><Text style={styles.buttonText}>{running ? 'Pause session' : 'Start focus session'}</Text></TouchableOpacity><Text style={styles.note}>During a session, Komore can use native Android/iOS blocking permissions to restrict selected apps and websites.</Text></View>;
+};
+const styles=StyleSheet.create({screen:{flex:1,backgroundColor:'#090D16',padding:24},eyebrow:{color:'#38BDF8',fontWeight:'800',letterSpacing:1},title:{color:'#F8FAFC',fontSize:28,fontWeight:'800',marginVertical:12},input:{backgroundColor:'#111827',color:'#F8FAFC',borderRadius:12,padding:15,marginVertical:8},timer:{alignItems:'center',paddingVertical:35},clock:{color:'#F8FAFC',fontSize:62,fontWeight:'800'},sub:{color:'#94A3B8',marginTop:8},button:{backgroundColor:'#38BDF8',padding:17,borderRadius:12,alignItems:'center',marginTop:14},buttonText:{color:'#082032',fontWeight:'800'},note:{color:'#64748B',lineHeight:20,marginTop:24}});

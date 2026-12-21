@@ -4,4 +4,8 @@ export type RootStackParamList = {
   ProfileEdit: undefined;
   RoutineLog: undefined;
   RoutineAnalytics: undefined;
+  Scheduling: undefined;
+  Focus: undefined;
+  Proof: undefined;
+  OfflineHub: undefined;
 };

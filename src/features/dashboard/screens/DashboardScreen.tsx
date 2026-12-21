@@ -184,6 +184,16 @@ export const DashboardScreen: React.FC<Props> = ({ navigation }) => {
           onPress={() => navigation.navigate('RoutineAnalytics')}
           style={styles.actionBtn}
         />
+        <Button
+          testID="btn-nav-schedule"
+          title="Classes, Tasks & Timetable"
+          variant="secondary"
+          onPress={() => navigation.navigate('Scheduling')}
+          style={styles.actionBtn}
+        />
+        <Button title="Start Countdown Focus" variant="primary" onPress={() => navigation.navigate('Focus')} style={styles.actionBtn} />
+        <Button title="Submit Photo Task Proof" variant="secondary" onPress={() => navigation.navigate('Proof')} style={styles.actionBtn} />
+        <Button title="Offline Toolkit: Account, Reminders & Blocking" variant="secondary" onPress={() => navigation.navigate('OfflineHub')} style={styles.actionBtn} />
       </View>
 
       {/* Recent Activity Log Preview */}

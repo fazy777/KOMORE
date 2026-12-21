@@ -8,6 +8,10 @@ import { OnboardingScreen } from '../features/onboarding/screens/OnboardingScree
 import { DashboardScreen } from '../features/dashboard/screens/DashboardScreen';
 import { RoutineLoggerScreen } from '../features/routine/screens/RoutineLoggerScreen';
 import { RoutineAnalyticsScreen } from '../features/routine/screens/RoutineAnalyticsScreen';
+import SchedulingNavigator from '../../komore-frontend-later/komore-frontend-later/src/features/scheduling/SchedulingNavigator';
+import { FocusScreen } from '../features/focus/FocusScreen';
+import { ProofScreen } from '../features/proof/ProofScreen';
+import { OfflineHubScreen } from '../features/offline/OfflineHubScreen';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
@@ -94,6 +98,14 @@ export const AppNavigator: React.FC = () => {
             title: 'Focus Analytics & Bottlenecks',
           }}
         />
+        <Stack.Screen
+          name="Scheduling"
+          component={SchedulingNavigator}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen name="Focus" component={FocusScreen} options={{ title: 'Focus Session' }} />
+        <Stack.Screen name="Proof" component={ProofScreen} options={{ title: 'Task Proof' }} />
+        <Stack.Screen name="OfflineHub" component={OfflineHubScreen} options={{ title: 'Offline Toolkit' }} />
       </Stack.Navigator>
     </NavigationContainer>
   );
