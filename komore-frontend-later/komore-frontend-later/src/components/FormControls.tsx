@@ -62,16 +62,20 @@ export function Button({
   title,
   onPress,
   variant = 'primary',
+  disabled = false,
 }: {
   title: string;
   onPress: () => void;
   variant?: 'primary' | 'secondary' | 'danger';
+  disabled?: boolean;
 }): React.JSX.Element {
   return (
     <Pressable
       onPress={onPress}
+      disabled={disabled}
       style={[
         styles.btn,
+        disabled && styles.btnDisabled,
         variant === 'primary' && styles.btnPrimary,
         variant === 'danger' && styles.btnDanger,
       ]}>
@@ -98,7 +102,7 @@ export function Chip({
 }): React.JSX.Element {
   return (
     <Pressable onPress={onPress} style={[styles.chip, on && styles.chipOn]}>
-      <Text style={[styles.chipText, on && { color: colors.accent }]}>
+      <Text style={[styles.chipText, on && styles.chipTextOn]}>
         {label}
       </Text>
     </Pressable>
@@ -127,7 +131,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     backgroundColor: colors.card,
   },
-  segOn: { borderColor: colors.accent, backgroundColor: '#0B2536' },
+  segOn: { borderColor: colors.accent, backgroundColor: '#E8EFE4' },
   segText: { color: colors.muted, fontSize: 13 },
   segTextOn: { color: colors.accent, fontWeight: '700' },
   btn: {
@@ -140,6 +144,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.card,
   },
   btnPrimary: { backgroundColor: colors.accent, borderColor: colors.accent },
+  btnDisabled: {opacity: 0.5},
   btnDanger: { borderColor: colors.danger },
   btnText: { color: colors.text, fontWeight: '700', fontSize: 15 },
   chip: {
@@ -150,6 +155,7 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     backgroundColor: colors.card,
   },
-  chipOn: { borderColor: colors.accent },
+  chipOn: { borderColor: colors.highlight, backgroundColor: '#FFF4D8' },
   chipText: { color: colors.muted, fontSize: 12 },
+  chipTextOn: { color: '#805A14', fontWeight: '700' },
 });

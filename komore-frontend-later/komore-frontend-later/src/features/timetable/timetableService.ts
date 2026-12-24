@@ -7,7 +7,9 @@ import {
   timetableRepository,
   classRepository,
 } from '../../storage/scheduleRepositories';
-import { newId } from '../../services/ids';
+import {newId} from '../../services/ids';
+import {supabase} from '../../../../../src/config/supabase';
+import {classOccursOn} from '../../services/classRules';
 import {
   defaultProfileProvider,
   ProfileProvider,
@@ -100,6 +102,119 @@ export async function generateTimetable(
     );
   }
   return timetable;
+}
+
+export type AiScheduleDraft = {timetable: Timetable; rationale: string};
+
+type AiBlock = {taskId: string; startTime: string; endTime: string};
+
+/** Requests an AI proposal, then validates every block locally without saving it. */
+export async function generateAiScheduleDraft(date: string, now = new Date()): Promise<AiScheduleDraft> {
+  const provider = defaultProfileProvider;
+  const [classes, allTasks, profile, allTimetables] = await Promise.all([
+    classRepository.list(),
+    taskRepository.list(),
+    provider.getProfile(),
+    timetableRepository.list(),
+  ]);
+  const tasks = allTasks.filter(task => task.status !== 'completed');
+  if (tasks.length === 0) throw new Error('Add at least one unfinished task before asking AI to make a plan.');
+
+  const current = allTimetables.find(item => item.date === date && item.isActive);
+  const preserved = current?.entries.filter(entry => entry.kind === 'task_block' && entry.editedByStudent) ?? [];
+  const dayClasses = classes.filter(item => classOccursOn(item, date));
+  const wakeMinutes = isValidTime(profile.wakeTime ?? '') ? toMinutes(profile.wakeTime as string) : 8 * 60;
+  const earliestStart = date === formatDate(now)
+    ? Math.max(8 * 60, wakeMinutes, minutesOfDay(now))
+    : Math.max(8 * 60, wakeMinutes);
+  const earliestText = `${String(Math.floor(earliestStart / 60)).padStart(2, '0')}:${String(earliestStart % 60).padStart(2, '0')}`;
+
+  const {data, error} = await supabase.functions.invoke('suggest-schedule', {
+    body: {
+      date,
+      nowTime: earliestText,
+      tasks: tasks.map(task => ({
+        id: task.id,
+        title: task.title,
+        deadline: task.deadline,
+        estimatedMinutes: task.estimatedMinutes,
+        priority: task.priority,
+        category: task.category,
+      })),
+      classes: [
+        ...dayClasses.map(item => ({startTime: item.startTime, endTime: item.endTime})),
+        ...preserved.map(item => ({startTime: item.startTime, endTime: item.endTime})),
+      ],
+      profile,
+    },
+  });
+  if (error) throw new Error(error.message || 'Could not request an AI schedule.');
+  if (!data || !Array.isArray(data.blocks)) throw new Error(data?.error || 'AI did not return a schedule draft.');
+  if (data.blocks.length > 80) throw new Error('AI returned too many schedule blocks. Please try again.');
+
+  const taskById = new Map(tasks.map(task => [task.id, task]));
+  const usedMinutes = new Map<string, number>();
+  const entries: Timetable['entries'] = [
+    ...dayClasses.map(item => ({
+      id: newId('entry'), kind: 'class' as const, classId: item.id, taskId: null,
+      startTime: item.startTime, endTime: item.endTime, editedByStudent: false,
+    })),
+    ...preserved,
+  ];
+  const sleepCutoff = toMinutes(profile.sleepTime);
+  const seen = new Set<string>();
+
+  for (const raw of data.blocks as AiBlock[]) {
+    const task = taskById.get(raw.taskId);
+    if (!task) throw new Error('AI returned a block for a task that is not in your list. No draft was saved.');
+    if (!isValidTime(raw.startTime) || !isValidTime(raw.endTime)) throw new Error('AI returned an invalid time. Please try again.');
+    const start = toMinutes(raw.startTime);
+    const end = toMinutes(raw.endTime);
+    const duration = end - start;
+    if (duration < 15 || duration > 180 || start < earliestStart || end > sleepCutoff) {
+      throw new Error('AI suggested a block outside your available hours. No draft was saved.');
+    }
+    if (task.deadline.slice(0, 10) === date && Date.parse(task.deadline) && end > minutesOfDay(new Date(task.deadline))) {
+      throw new Error('AI scheduled a task after its deadline. No draft was saved.');
+    }
+    const total = (usedMinutes.get(task.id) ?? 0) + duration;
+    if (total > task.estimatedMinutes) throw new Error('AI scheduled more time than a task requires. No draft was saved.');
+    if (entries.some(entry => intervalsOverlap(start, end, toMinutes(entry.startTime), toMinutes(entry.endTime)))) {
+      throw new Error('AI suggested overlapping blocks. No draft was saved.');
+    }
+    const unique = `${task.id}:${raw.startTime}:${raw.endTime}`;
+    if (seen.has(unique)) throw new Error('AI returned a duplicate block. Please try again.');
+    seen.add(unique);
+    usedMinutes.set(task.id, total);
+    entries.push({
+      id: newId('entry'), kind: 'task_block', classId: null, taskId: task.id,
+      startTime: raw.startTime, endTime: raw.endTime, editedByStudent: false,
+    });
+  }
+
+  const unplaced = tasks.flatMap(task => {
+    const remaining = Math.max(0, task.estimatedMinutes - (usedMinutes.get(task.id) ?? 0));
+    return remaining > 0 ? [{taskId: task.id, minutes: remaining}] : [];
+  });
+  const timetable: Timetable = {
+    id: newId('timetable'), date, generatedAt: now.toISOString(), isActive: true, entries, unplaced,
+  };
+  return {timetable, rationale: typeof data.rationale === 'string' ? data.rationale : ''};
+}
+
+/** Saves only after the student explicitly approves the validated AI draft. */
+export async function saveAiScheduleDraft(timetable: Timetable): Promise<void> {
+  const [allTimetables, tasks] = await Promise.all([timetableRepository.list(), taskRepository.list()]);
+  const placedIds = new Set(timetable.entries.map(entry => entry.taskId).filter((id): id is string => id !== null));
+  await timetableRepository.saveAll([
+    ...allTimetables.map(item => item.date === timetable.date && item.isActive ? {...item, isActive: false} : item),
+    timetable,
+  ]);
+  if (placedIds.size > 0) {
+    await taskRepository.saveAll(tasks.map(task => placedIds.has(task.id) && task.status === 'pending'
+      ? {...task, status: 'scheduled' as const}
+      : task));
+  }
 }
 
 export type EditBlockResult =

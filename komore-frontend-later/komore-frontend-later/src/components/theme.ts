@@ -1,12 +1,13 @@
-// Colors taken from the leader's App.tsx (dark background, blue accent, grey text).
+// Komore's warm ivory, forest green and marigold brand palette.
 export const colors = {
-  bg: '#090D16',
-  card: '#111827',
-  cardLocked: '#1E293B',
-  border: '#1F2937',
-  accent: '#38BDF8',
-  text: '#E5E7EB',
-  muted: '#94A3B8',
-  danger: '#F87171',
-  onAccent: '#06121F',
+  bg: '#F7F5EE',
+  card: '#FFFFFF',
+  cardLocked: '#FFFFFF',
+  border: '#E5E2D8',
+  accent: '#588157',
+  highlight: '#E5A93B',
+  text: '#28422B',
+  muted: '#6B786B',
+  danger: '#B42336',
+  onAccent: '#FFFFFF',
 };

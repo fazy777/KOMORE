@@ -64,7 +64,7 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#CBD5E1',
+    color: '#647363',
     marginBottom: 8,
   },
   optionsGrid: {
@@ -73,9 +73,9 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   optionItem: {
-    backgroundColor: '#0F172A',
+    backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#334155',
+    borderColor: '#D7D8CC',
     borderRadius: 8,
     paddingVertical: 10,
     paddingHorizontal: 14,
@@ -83,20 +83,20 @@ const styles = StyleSheet.create({
     flexGrow: 1,
   },
   optionItemSelected: {
-    borderColor: '#38BDF8',
+    borderColor: '#588157',
     backgroundColor: 'rgba(56, 189, 248, 0.1)',
   },
   optionText: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#94A3B8',
+    color: '#6B786B',
   },
   optionTextSelected: {
-    color: '#38BDF8',
+    color: '#588157',
   },
   optionSublabel: {
     fontSize: 11,
-    color: '#64748B',
+    color: '#6B786B',
     marginTop: 2,
   },
   optionSublabelSelected: {

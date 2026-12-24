@@ -1,7 +1,4 @@
-/**
- * File: profileProvider.ts
- * Connection point to Step 2 (onboarding profile). Only this file must change when Step 2 is merged.
- */
+import { ProfileRepository } from '../../../../src/services/profileRepository';
 import { ScheduleProfile } from '../types/profile';
 import { isValidTime } from './timeUtils';
 
@@ -11,41 +8,29 @@ export interface ProfileProvider {
 
 export const DEFAULT_PROFILE: ScheduleProfile = {
   studentType: 'day_scholar',
+  wakeTime: '07:00',
   sleepTime: '23:00',
   travelMinutes: 0,
 };
 
-/** Fill missing or invalid fields with safe defaults. */
-export function normalizeProfile(
-  raw: Partial<ScheduleProfile> | null | undefined,
-): ScheduleProfile {
-  const p = raw ?? {};
+export function normalizeProfile(raw: Partial<ScheduleProfile> | null | undefined): ScheduleProfile {
+  const value = raw ?? {};
   return {
-    studentType:
-      p.studentType === 'hostel' || p.studentType === 'day_scholar'
-        ? p.studentType
-        : DEFAULT_PROFILE.studentType,
-    sleepTime:
-      typeof p.sleepTime === 'string' && isValidTime(p.sleepTime)
-        ? p.sleepTime
-        : DEFAULT_PROFILE.sleepTime,
-    travelMinutes:
-      typeof p.travelMinutes === 'number' &&
-      Number.isFinite(p.travelMinutes) &&
-      p.travelMinutes >= 0
-        ? Math.round(p.travelMinutes)
-        : DEFAULT_PROFILE.travelMinutes,
+    studentType: value.studentType === 'hostel' ? 'hostel' : 'day_scholar',
+    wakeTime: typeof value.wakeTime === 'string' && isValidTime(value.wakeTime) ? value.wakeTime : DEFAULT_PROFILE.wakeTime,
+    sleepTime: typeof value.sleepTime === 'string' && isValidTime(value.sleepTime) ? value.sleepTime : DEFAULT_PROFILE.sleepTime,
+    travelMinutes: typeof value.travelMinutes === 'number' && Number.isFinite(value.travelMinutes) && value.travelMinutes >= 0 ? Math.round(value.travelMinutes) : 0,
   };
 }
 
-/**
- * Temporary provider used until Step 2 (onboarding branch) is merged.
- * TODO(Step 2): replace the body with a read of the onboarding profile from AsyncStorage
- * and map its fields into ScheduleProfile (use normalizeProfile on the result).
- * Tests inject their own fake provider, so nothing else needs to change.
- */
 export const defaultProfileProvider: ProfileProvider = {
   async getProfile() {
-    return DEFAULT_PROFILE;
+    const profile = await ProfileRepository.getProfile();
+    return normalizeProfile(profile ? {
+      studentType: profile.archetype === 'hostel' ? 'hostel' : 'day_scholar',
+      wakeTime: profile.lifestyleBoundaries.wakeTime,
+      sleepTime: profile.lifestyleBoundaries.sleepTime,
+      travelMinutes: profile.dayScholarDetails?.commuteMinutesOneWay ?? 0,
+    } : null);
   },
 };

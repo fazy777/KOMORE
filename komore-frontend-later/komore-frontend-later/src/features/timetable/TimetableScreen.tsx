@@ -13,11 +13,14 @@ import { Button, Field } from '../../components/FormControls';
 import { colors } from '../../components/theme';
 import { addDays, formatDate } from '../../services/timeUtils';
 import { classRepository, taskRepository } from '../../storage/scheduleRepositories';
-import { Timetable, TimetableEntry } from '../../types/schedule';
+import {Timetable, TimetableEntry} from '../../types/schedule';
 import {
+  AiScheduleDraft,
+  generateAiScheduleDraft,
   generateTimetable,
   getTimetable,
   removeTaskBlock,
+  saveAiScheduleDraft,
   updateTaskBlock,
 } from './timetableService';
 
@@ -29,6 +32,9 @@ export default function TimetableScreen(): React.JSX.Element {
   const [start, setStart] = useState('');
   const [end, setEnd] = useState('');
   const [error, setError] = useState('');
+  const [aiDraft, setAiDraft] = useState<AiScheduleDraft | null>(null);
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiSaving, setAiSaving] = useState(false);
 
   const load = useCallback(async (d: string) => {
     const [tt, classes, tasks] = await Promise.all([
@@ -50,8 +56,36 @@ export default function TimetableScreen(): React.JSX.Element {
   );
 
   const generate = async () => {
+    setAiDraft(null);
     setTimetable(await generateTimetable(date));
     await load(date);
+  };
+
+  const generateAiDraft = async () => {
+    setAiLoading(true);
+    setAiDraft(null);
+    try {
+      setAiDraft(await generateAiScheduleDraft(date));
+    } catch (error: any) {
+      Alert.alert('Could not create AI draft', error?.message || 'Check that your tasks are saved and try again.');
+    } finally {
+      setAiLoading(false);
+    }
+  };
+
+  const applyAiDraft = async () => {
+    if (!aiDraft) return;
+    setAiSaving(true);
+    try {
+      await saveAiScheduleDraft(aiDraft.timetable);
+      setAiDraft(null);
+      await load(date);
+      Alert.alert('Schedule saved', 'Your approved AI draft is now in today’s timetable.');
+    } catch (error: any) {
+      Alert.alert('Could not save schedule', error?.message || 'Please try again.');
+    } finally {
+      setAiSaving(false);
+    }
   };
 
   const openEdit = (e: TimetableEntry) => {
@@ -94,11 +128,11 @@ export default function TimetableScreen(): React.JSX.Element {
   return (
     <View style={styles.flex}>
       <View style={styles.dateBar}>
-        <Pressable onPress={() => setDate(addDays(date, -1))}>
+        <Pressable onPress={() => {setAiDraft(null); setDate(addDays(date, -1));}}>
           <Text style={styles.arrow}>‹</Text>
         </Pressable>
         <Text style={styles.date}>{date}</Text>
-        <Pressable onPress={() => setDate(addDays(date, 1))}>
+        <Pressable onPress={() => {setAiDraft(null); setDate(addDays(date, 1));}}>
           <Text style={styles.arrow}>›</Text>
         </Pressable>
       </View>
@@ -146,6 +180,27 @@ export default function TimetableScreen(): React.JSX.Element {
           variant="primary"
           onPress={generate}
         />
+        <Button
+          title={aiLoading ? 'Creating AI draft…' : 'Create AI-assisted draft'}
+          onPress={() => void generateAiDraft()}
+          disabled={aiLoading || aiSaving}
+        />
+        {aiDraft && <View style={styles.aiCard}>
+          <Text style={styles.aiLabel}>AI DRAFT · NOT SAVED YET</Text>
+          {!!aiDraft.rationale && <Text style={styles.aiRationale}>{aiDraft.rationale}</Text>}
+          {aiDraft.timetable.entries.filter(entry => entry.kind === 'task_block').map(entry => (
+            <View style={styles.aiRow} key={entry.id}>
+              <Text style={styles.aiTime}>{entry.startTime}–{entry.endTime}</Text>
+              <Text style={styles.aiTask}>{names[entry.taskId ?? ''] ?? 'Task'}</Text>
+            </View>
+          ))}
+          {aiDraft.timetable.unplaced.length > 0 && <Text style={styles.aiWarn}>
+            {aiDraft.timetable.unplaced.length} task(s) could not be fully placed. Check the list before applying.
+          </Text>}
+          <Text style={styles.aiFootnote}>Komore checked the suggested blocks for overlaps, task IDs, deadlines, and your available hours. Review before saving. Timetables are currently stored on this device; cloud schedule sync is a separate step.</Text>
+          <Button title={aiSaving ? 'Saving…' : 'Approve and apply draft'} variant="primary" onPress={() => void applyAiDraft()} disabled={aiSaving} />
+          <Button title="Discard draft" onPress={() => setAiDraft(null)} disabled={aiSaving} />
+        </View>}
       </ScrollView>
 
       <Modal visible={editing !== null} transparent animationType="slide" onRequestClose={() => setEditing(null)}>
@@ -207,4 +262,12 @@ const styles = StyleSheet.create({
   },
   sheetTitle: { color: colors.text, fontSize: 16, fontWeight: '700', marginBottom: 12 },
   error: { color: colors.danger, marginBottom: 6 },
+  aiCard: {marginTop: 16, padding: 14, backgroundColor: colors.card, borderRadius: 12, borderColor: '#E5A93B', borderWidth: 1},
+  aiLabel: {color: '#805A14', fontWeight: '800', fontSize: 10, letterSpacing: 0.8},
+  aiRationale: {color: colors.text, fontSize: 13, lineHeight: 19, marginVertical: 9},
+  aiRow: {flexDirection: 'row', gap: 12, paddingVertical: 7, borderTopWidth: 1, borderTopColor: colors.border},
+  aiTime: {color: colors.muted, width: 92, fontSize: 12},
+  aiTask: {color: colors.text, flex: 1, fontSize: 13, fontWeight: '700'},
+  aiWarn: {color: colors.danger, fontSize: 12, marginTop: 8},
+  aiFootnote: {color: colors.muted, fontSize: 11, lineHeight: 16, marginTop: 10},
 });

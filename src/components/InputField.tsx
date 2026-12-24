@@ -21,7 +21,7 @@ export const InputField: React.FC<InputFieldProps> = ({
       <Text style={styles.label}>{label}</Text>
       <TextInput
         testID={testID}
-        placeholderTextColor="#64748B"
+        placeholderTextColor="#6B786B"
         style={[styles.input, error ? styles.inputError : null, style]}
         {...props}
       />
@@ -38,17 +38,17 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#CBD5E1',
+    color: '#647363',
     marginBottom: 6,
   },
   input: {
-    backgroundColor: '#0F172A',
+    backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#334155',
+    borderColor: '#D7D8CC',
     borderRadius: 8,
     paddingHorizontal: 14,
     paddingVertical: 10,
-    color: '#F8FAFC',
+    color: '#28422B',
     fontSize: 14,
   },
   inputError: {
@@ -60,7 +60,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   helperText: {
-    color: '#64748B',
+    color: '#6B786B',
     fontSize: 12,
     marginTop: 4,
   },

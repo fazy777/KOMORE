@@ -26,9 +26,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#0F172A',
+    backgroundColor: '#FFFFFF',
     borderBottomWidth: 1,
-    borderBottomColor: '#1E293B',
+    borderBottomColor: '#E5E2D8',
   },
   textContainer: {
     flex: 1,
@@ -36,12 +36,12 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 22,
     fontWeight: '700',
-    color: '#F8FAFC',
+    color: '#28422B',
     letterSpacing: 0.3,
   },
   subtitle: {
     fontSize: 13,
-    color: '#94A3B8',
+    color: '#6B786B',
     marginTop: 2,
   },
   actionContainer: {

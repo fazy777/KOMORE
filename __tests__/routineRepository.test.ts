@@ -1,98 +1,86 @@
-import { RoutineRepository } from '../src/services/routineRepository';
+import {RoutineRepository} from '../src/services/routineRepository';
+import {supabase} from '../src/config/supabase';
+
+jest.mock('../src/config/supabase', () => ({
+  supabase: {auth: {getUser: jest.fn()}, from: jest.fn()},
+}));
+
+const userId = 'student_A';
+let rows: any[] = [];
+
+const createQuery = () => {
+  let operation: 'select' | 'insert' | 'delete' = 'select';
+  let payload: any;
+  const filters: Record<string, any> = {};
+  const query: any = {
+    select: () => query,
+    eq: (column: string, value: any) => {filters[column] = value; return query;},
+    order: () => query,
+    insert: (value: any) => {operation = 'insert'; payload = value; return query;},
+    delete: () => {operation = 'delete'; return query;},
+    single: async () => {
+      const created = {...payload, id: `session-${rows.length + 1}`, created_at: new Date().toISOString()};
+      rows.unshift(created);
+      return {data: created, error: null};
+    },
+    then: (resolve: (value: any) => any, reject: (reason: any) => any) => {
+      try {
+        if (operation === 'delete') rows = rows.filter(row => !Object.entries(filters).every(([key, value]) => row[key] === value));
+        const result = rows.filter(row => Object.entries(filters).every(([key, value]) => row[key] === value));
+        return Promise.resolve({data: operation === 'delete' ? null : result, error: null}).then(resolve, reject);
+      } catch (error) {
+        return Promise.reject(error).then(resolve, reject);
+      }
+    },
+  };
+  return query;
+};
 
 describe('RoutineRepository', () => {
   beforeEach(async () => {
+    rows = [];
+    (supabase.auth.getUser as jest.Mock).mockResolvedValue({data: {user: {id: userId}}, error: null});
+    (supabase.from as jest.Mock).mockImplementation(() => createQuery());
     await RoutineRepository.clearLogs();
   });
 
-  it('starts with empty logs array', async () => {
-    const logs = await RoutineRepository.getLogs();
-    expect(logs).toEqual([]);
+  const newEntry = (title: string, studentId = userId) => ({
+    studentId,
+    title,
+    date: new Date().toISOString(),
+    timeOfDayBlock: 'evening' as const,
+    durationMinutes: 45,
+    retentionSpanMinutes: 40,
+    focusRating: 4 as const,
+    bottleneckCategory: 'none' as const,
+    completedSuccessfully: true,
   });
 
-  it('adds a routine log with auto-generated id and timestamp', async () => {
-    const created = await RoutineRepository.addLog({
-      studentId: 'std_123',
-      title: 'Operating Systems Virtual Memory',
-      date: new Date().toISOString(),
-      timeOfDayBlock: 'evening',
-      durationMinutes: 45,
-      retentionSpanMinutes: 40,
-      focusRating: 4,
-      bottleneckCategory: 'none',
-      completedSuccessfully: true,
-    });
+  it('starts with empty cloud logs for the signed-in user', async () => {
+    expect(await RoutineRepository.getLogs()).toEqual([]);
+  });
 
+  it('adds a routine log to the signed-in user and reads it back', async () => {
+    const created = await RoutineRepository.addLog(newEntry('Operating Systems Virtual Memory'));
     expect(created.id).toBeDefined();
     expect(created.createdAt).toBeDefined();
     expect(created.title).toBe('Operating Systems Virtual Memory');
-
-    const allLogs = await RoutineRepository.getLogs();
-    expect(allLogs.length).toBe(1);
-    expect(allLogs[0].id).toBe(created.id);
+    expect(created.studentId).toBe(userId);
+    expect((await RoutineRepository.getLogs()).map(item => item.id)).toContain(created.id);
   });
 
-  it('deletes a log entry by id', async () => {
-    const log1 = await RoutineRepository.addLog({
-      studentId: 'std_123',
-      title: 'Linear Algebra',
-      date: new Date().toISOString(),
-      timeOfDayBlock: 'morning',
-      durationMinutes: 30,
-      retentionSpanMinutes: 25,
-      focusRating: 5,
-      bottleneckCategory: 'none',
-      completedSuccessfully: true,
-    });
-
-    const log2 = await RoutineRepository.addLog({
-      studentId: 'std_123',
-      title: 'Data Structures',
-      date: new Date().toISOString(),
-      timeOfDayBlock: 'afternoon',
-      durationMinutes: 40,
-      retentionSpanMinutes: 20,
-      focusRating: 3,
-      bottleneckCategory: 'fatigue_or_sleepy',
-      completedSuccessfully: false,
-    });
-
-    let current = await RoutineRepository.getLogs();
-    expect(current.length).toBe(2);
-
-    await RoutineRepository.deleteLog(log1.id);
-    current = await RoutineRepository.getLogs();
-    expect(current.length).toBe(1);
-    expect(current[0].id).toBe(log2.id);
+  it('deletes only the selected cloud log', async () => {
+    const first = await RoutineRepository.addLog(newEntry('Linear Algebra'));
+    const second = await RoutineRepository.addLog(newEntry('Data Structures'));
+    await RoutineRepository.deleteLog(first.id);
+    const current = await RoutineRepository.getLogs();
+    expect(current).toHaveLength(1);
+    expect(current[0].id).toBe(second.id);
   });
 
-  it('filters logs by studentId', async () => {
-    await RoutineRepository.addLog({
-      studentId: 'student_A',
-      title: 'A Task',
-      date: new Date().toISOString(),
-      timeOfDayBlock: 'morning',
-      durationMinutes: 30,
-      retentionSpanMinutes: 25,
-      focusRating: 4,
-      bottleneckCategory: 'none',
-      completedSuccessfully: true,
-    });
-
-    await RoutineRepository.addLog({
-      studentId: 'student_B',
-      title: 'B Task',
-      date: new Date().toISOString(),
-      timeOfDayBlock: 'evening',
-      durationMinutes: 45,
-      retentionSpanMinutes: 35,
-      focusRating: 4,
-      bottleneckCategory: 'none',
-      completedSuccessfully: true,
-    });
-
-    const studentALogs = await RoutineRepository.getLogsByStudent('student_A');
-    expect(studentALogs.length).toBe(1);
-    expect(studentALogs[0].title).toBe('A Task');
+  it('does not return another student’s logs', async () => {
+    await RoutineRepository.addLog(newEntry('My session'));
+    expect(await RoutineRepository.getLogsByStudent('student_B')).toEqual([]);
+    expect((await RoutineRepository.getLogsByStudent(userId)).map(item => item.title)).toEqual(['My session']);
   });
 });

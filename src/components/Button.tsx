@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import {
+  Animated,
   TouchableOpacity,
   Text,
   StyleSheet,
@@ -31,6 +32,11 @@ export const Button: React.FC<ButtonProps> = ({
   textStyle,
   testID,
 }) => {
+  const scale = useRef(new Animated.Value(1)).current;
+  const animateScale = (toValue: number) => {
+    Animated.spring(scale, {toValue, speed: 35, bounciness: 4, useNativeDriver: true}).start();
+  };
+
   const getContainerStyle = () => {
     switch (variant) {
       case 'secondary':
@@ -59,19 +65,23 @@ export const Button: React.FC<ButtonProps> = ({
   };
 
   return (
-    <TouchableOpacity
-      testID={testID}
-      style={[styles.base, getContainerStyle(), disabled && styles.disabled, style]}
-      onPress={onPress}
-      disabled={disabled || loading}
-      activeOpacity={0.8}
-    >
-      {loading ? (
-        <ActivityIndicator color={variant === 'outline' ? '#38BDF8' : '#FFFFFF'} size="small" />
-      ) : (
-        <Text style={[styles.baseText, getTextStyle(), textStyle]}>{title}</Text>
-      )}
-    </TouchableOpacity>
+    <Animated.View style={[style, {transform: [{scale}]}]}>
+      <TouchableOpacity
+        testID={testID}
+        style={[styles.base, getContainerStyle(), disabled && styles.disabled]}
+        onPress={onPress}
+        onPressIn={() => animateScale(0.97)}
+        onPressOut={() => animateScale(1)}
+        disabled={disabled || loading}
+        activeOpacity={0.88}
+      >
+        {loading ? (
+          <ActivityIndicator color={variant === 'outline' ? '#588157' : '#FFFFFF'} size="small" />
+        ) : (
+          <Text style={[styles.baseText, getTextStyle(), textStyle]}>{title}</Text>
+        )}
+      </TouchableOpacity>
+    </Animated.View>
   );
 };
 
@@ -90,24 +100,24 @@ const styles = StyleSheet.create({
     letterSpacing: 0.2,
   },
   primaryContainer: {
-    backgroundColor: '#38BDF8',
+    backgroundColor: '#588157',
   },
   primaryText: {
-    color: '#0F172A',
+    color: '#FFFFFF',
   },
   secondaryContainer: {
-    backgroundColor: '#1E293B',
+    backgroundColor: '#E8EFE4',
   },
   secondaryText: {
-    color: '#F1F5F9',
+    color: '#28422B',
   },
   outlineContainer: {
     backgroundColor: 'transparent',
     borderWidth: 1.5,
-    borderColor: '#38BDF8',
+    borderColor: '#588157',
   },
   outlineText: {
-    color: '#38BDF8',
+    color: '#588157',
   },
   dangerContainer: {
     backgroundColor: '#EF4444',

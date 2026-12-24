@@ -70,7 +70,7 @@ export const RoutineAnalyticsScreen: React.FC<Props> = ({ navigation }) => {
   if (loading) {
     return (
       <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color="#38BDF8" />
+        <ActivityIndicator size="large" color="#588157" />
         <Text style={styles.loadingText}>Synthesizing Routine Insights...</Text>
       </View>
     );
@@ -236,7 +236,7 @@ export const RoutineAnalyticsScreen: React.FC<Props> = ({ navigation }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#090D16',
+    backgroundColor: '#F7F5EE',
   },
   contentContainer: {
     padding: 16,
@@ -244,12 +244,12 @@ const styles = StyleSheet.create({
   },
   loadingContainer: {
     flex: 1,
-    backgroundColor: '#090D16',
+    backgroundColor: '#F7F5EE',
     justifyContent: 'center',
     alignItems: 'center',
   },
   loadingText: {
-    color: '#94A3B8',
+    color: '#6B786B',
     marginTop: 12,
     fontSize: 14,
   },
@@ -263,29 +263,29 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   metricLabel: {
-    color: '#94A3B8',
+    color: '#6B786B',
     fontSize: 11,
     fontWeight: '600',
     textAlign: 'center',
   },
   metricValue: {
-    color: '#38BDF8',
+    color: '#588157',
     fontSize: 22,
     fontWeight: '800',
     marginVertical: 4,
   },
   metricSub: {
-    color: '#64748B',
+    color: '#6B786B',
     fontSize: 10,
     textAlign: 'center',
   },
   sectionTitle: {
-    color: '#F8FAFC',
+    color: '#28422B',
     fontSize: 16,
     fontWeight: '700',
   },
   sectionSubtitle: {
-    color: '#64748B',
+    color: '#6B786B',
     fontSize: 12,
     marginTop: 2,
     marginBottom: 10,
@@ -302,18 +302,18 @@ const styles = StyleSheet.create({
     marginVertical: 4,
   },
   suggestionBullet: {
-    color: '#38BDF8',
+    color: '#588157',
     marginRight: 8,
     fontSize: 14,
   },
   suggestionText: {
     flex: 1,
-    color: '#CBD5E1',
+    color: '#647363',
     fontSize: 13,
     lineHeight: 18,
   },
   emptyText: {
-    color: '#64748B',
+    color: '#6B786B',
     fontSize: 13,
     fontStyle: 'italic',
     marginVertical: 8,
@@ -323,19 +323,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 8,
     borderBottomWidth: 1,
-    borderBottomColor: '#334155',
+    borderBottomColor: '#E5E2D8',
   },
   blockRankBadge: {
     width: 28,
     height: 28,
     borderRadius: 14,
-    backgroundColor: '#334155',
+    backgroundColor: '#E5E2D8',
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 10,
   },
   blockRankText: {
-    color: '#38BDF8',
+    color: '#588157',
     fontWeight: '700',
     fontSize: 12,
   },
@@ -343,12 +343,12 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   blockName: {
-    color: '#F1F5F9',
+    color: '#28422B',
     fontSize: 13,
     fontWeight: '600',
   },
   blockStats: {
-    color: '#64748B',
+    color: '#6B786B',
     fontSize: 11,
     marginTop: 2,
   },
@@ -359,7 +359,7 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   blockRatingText: {
-    color: '#38BDF8',
+    color: '#588157',
     fontWeight: '700',
     fontSize: 13,
   },
@@ -372,17 +372,17 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   bottleneckName: {
-    color: '#E2E8F0',
+    color: '#28422B',
     fontSize: 13,
     fontWeight: '500',
   },
   bottleneckCount: {
-    color: '#94A3B8',
+    color: '#6B786B',
     fontSize: 12,
   },
   barContainer: {
     height: 6,
-    backgroundColor: '#0F172A',
+    backgroundColor: '#E5E2D8',
     borderRadius: 3,
     overflow: 'hidden',
   },
@@ -391,7 +391,7 @@ const styles = StyleSheet.create({
     borderRadius: 3,
   },
   linkText: {
-    color: '#38BDF8',
+    color: '#588157',
     fontSize: 13,
     fontWeight: '600',
   },
@@ -408,7 +408,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: '#334155',
+    borderBottomColor: '#E5E2D8',
   },
   historyMain: {
     flex: 1,
@@ -419,17 +419,17 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   historyTitle: {
-    color: '#F8FAFC',
+    color: '#28422B',
     fontSize: 14,
     fontWeight: '600',
   },
   historyRating: {
-    color: '#FBBF24',
+    color: '#9A6700',
     fontWeight: '700',
     fontSize: 13,
   },
   historyMeta: {
-    color: '#64748B',
+    color: '#6B786B',
     fontSize: 11,
     marginTop: 2,
   },
@@ -438,7 +438,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   historyNotes: {
-    color: '#94A3B8',
+    color: '#6B786B',
     fontSize: 11,
     fontStyle: 'italic',
   },
@@ -446,7 +446,7 @@ const styles = StyleSheet.create({
     padding: 8,
   },
   deleteText: {
-    color: '#64748B',
+    color: '#6B786B',
     fontSize: 16,
   },
 });

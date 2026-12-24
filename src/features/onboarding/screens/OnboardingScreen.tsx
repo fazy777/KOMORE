@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, {useEffect, useState} from 'react';
 import {
   View,
   Text,
+  Image,
   ScrollView,
   StyleSheet,
   Alert,
@@ -18,6 +19,7 @@ import {
   UserProfile,
 } from '../../../types/profile';
 import { ProfileRepository } from '../../../services/profileRepository';
+import {supabase} from '../../../config/supabase';
 import { Button } from '../../../components/Button';
 import { Card } from '../../../components/Card';
 import { InputField } from '../../../components/InputField';
@@ -27,6 +29,7 @@ import { Badge } from '../../../components/Badge';
 type Props = NativeStackScreenProps<RootStackParamList, 'Onboarding'>;
 
 export const OnboardingScreen: React.FC<Props> = ({ navigation }) => {
+  const [showWelcome, setShowWelcome] = useState(true);
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3>(1);
   const [saving, setSaving] = useState(false);
 
@@ -35,6 +38,12 @@ export const OnboardingScreen: React.FC<Props> = ({ navigation }) => {
   const [email, setEmail] = useState('');
   const [university, setUniversity] = useState('');
   const [archetype, setArchetype] = useState<StudentArchetype>('day_scholar');
+
+  useEffect(() => {
+    supabase.auth.getUser().then(({data}) => {
+      if (data.user?.email) setEmail(data.user.email);
+    }).catch(() => undefined);
+  }, []);
   const [archetypeCustomNotes, setArchetypeCustomNotes] = useState('');
 
   // Step 2: Commute & Environmental Rules
@@ -97,10 +106,16 @@ export const OnboardingScreen: React.FC<Props> = ({ navigation }) => {
   const handleFinishOnboarding = async () => {
     setSaving(true);
     try {
+      const {data: sessionData, error: sessionError} = await supabase.auth.getSession();
+      const authUser = sessionData.session?.user;
+      if (sessionError || !authUser) {
+        navigation.replace('Auth');
+        return;
+      }
       const profile: UserProfile = {
-        id: `student_${Date.now()}`,
+        id: authUser.id,
         name: name.trim(),
-        email: email.trim().toLowerCase(),
+        email: authUser.email || email.trim().toLowerCase(),
         university: university.trim() || undefined,
         archetype,
         archetypeCustomNotes: archetypeCustomNotes.trim() || undefined,
@@ -146,10 +161,22 @@ export const OnboardingScreen: React.FC<Props> = ({ navigation }) => {
         updatedAt: new Date().toISOString(),
       };
 
+      const {error: profileError} = await supabase.from('profiles').upsert({
+        id: authUser.id,
+        email: profile.email,
+        full_name: profile.name,
+        university: profile.university || null,
+        archetype: profile.archetype,
+        preferences: profile,
+        updated_at: profile.updatedAt,
+      });
+      if (profileError) throw profileError;
       await ProfileRepository.saveProfile(profile);
-      navigation.replace('Dashboard');
-    } catch (e) {
-      Alert.alert('Error', 'Failed to save student profile. Please try again.');
+      navigation.replace('Main');
+    } catch (e: any) {
+      console.error('Student profile save failed:', e);
+      const details = typeof e?.message === 'string' ? `\n\nDetails: ${e.message}` : '';
+      Alert.alert('Profile save failed', `Komore could not save your student profile. Please try again.${details}`);
     } finally {
       setSaving(false);
     }
@@ -201,6 +228,33 @@ export const OnboardingScreen: React.FC<Props> = ({ navigation }) => {
     { value: 'evening', label: '17:00 - 21:00', sublabel: 'Twilight' },
     { value: 'late_night', label: '21:00 - 02:00', sublabel: 'Night owl' },
   ];
+
+  if (showWelcome) {
+    return (
+      <ScrollView style={styles.screen} contentContainerStyle={styles.welcomeContent}>
+        <View style={styles.heroStage}>
+          <View style={styles.heroHalo} />
+          <View style={styles.heroOrbit} />
+          <View style={styles.heroLogoCard}>
+            <Image source={require('../../../assets/komore-icon.png')} style={styles.heroLogo} resizeMode="contain" />
+          </View>
+          <View style={styles.heroChip}><Text style={styles.heroChipText}>YOUR STUDY SPACE</Text></View>
+          <View style={styles.heroDotOne} />
+          <View style={styles.heroDotTwo} />
+        </View>
+        <Text style={styles.welcomeEyebrow}>WELCOME TO KOMORE</Text>
+        <Text style={styles.welcomeTitle}>Make room for your focus.</Text>
+        <Text style={styles.welcomeCopy}>A calmer place to plan classes, build a study rhythm, and protect time for the work that matters.</Text>
+        <View style={styles.welcomePoints}>
+          <Text style={styles.welcomePoint}>✦  A focus timer that stays with you</Text>
+          <Text style={styles.welcomePoint}>✦  A schedule shaped around your day</Text>
+          <Text style={styles.welcomePoint}>✦  Private study data saved on your phone</Text>
+        </View>
+        <Button testID="btn-start-onboarding" title="Let’s build my student profile" onPress={() => setShowWelcome(false)} style={styles.welcomeButton} />
+        <Text style={styles.welcomeFootnote}>A few details help Komore shape a study plan around your day.</Text>
+      </ScrollView>
+    );
+  }
 
   return (
     <View style={styles.screen}>
@@ -329,8 +383,8 @@ export const OnboardingScreen: React.FC<Props> = ({ navigation }) => {
                     testID="switch-study-commute"
                     value={canStudyInCommute}
                     onValueChange={setCanStudyInCommute}
-                    trackColor={{ false: '#334155', true: '#0284C7' }}
-                    thumbColor={canStudyInCommute ? '#38BDF8' : '#94A3B8'}
+                    trackColor={{ false: '#D7D8CC', true: '#28422B' }}
+                    thumbColor={canStudyInCommute ? '#588157' : '#6B786B'}
                   />
                 </View>
               </Card>
@@ -446,8 +500,8 @@ export const OnboardingScreen: React.FC<Props> = ({ navigation }) => {
                   testID="switch-strict-lockdown"
                   value={strictLockdown}
                   onValueChange={setStrictLockdown}
-                  trackColor={{ false: '#334155', true: '#0284C7' }}
-                  thumbColor={strictLockdown ? '#38BDF8' : '#94A3B8'}
+                  trackColor={{ false: '#D7D8CC', true: '#28422B' }}
+                  thumbColor={strictLockdown ? '#588157' : '#6B786B'}
                 />
               </View>
             </Card>
@@ -481,47 +535,64 @@ export const OnboardingScreen: React.FC<Props> = ({ navigation }) => {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: '#090D16',
+    backgroundColor: '#F7F5EE',
   },
   scrollContent: {
     padding: 16,
     paddingBottom: 40,
   },
+  welcomeContent: {flexGrow: 1, paddingHorizontal: 24, paddingTop: 18, paddingBottom: 32, justifyContent: 'center'},
+  heroStage: {height: 250, alignItems: 'center', justifyContent: 'center', marginBottom: 8},
+  heroHalo: {position: 'absolute', width: 218, height: 218, borderRadius: 109, backgroundColor: '#FFF0C7'},
+  heroOrbit: {position: 'absolute', width: 174, height: 174, borderRadius: 87, borderWidth: 2, borderColor: '#588157', borderStyle: 'dashed'},
+  heroLogoCard: {width: 142, height: 142, borderRadius: 32, backgroundColor: '#FFFFFF', padding: 8, elevation: 6, shadowColor: '#28422B', shadowOpacity: 0.14, shadowRadius: 14, shadowOffset: {width: 0, height: 7}},
+  heroLogo: {width: '100%', height: '100%', borderRadius: 26},
+  heroChip: {position: 'absolute', bottom: 26, right: 22, backgroundColor: '#588157', borderRadius: 18, paddingHorizontal: 12, paddingVertical: 8},
+  heroChipText: {color: '#FFFFFF', fontSize: 10, fontWeight: '800', letterSpacing: 0.8},
+  heroDotOne: {position: 'absolute', top: 34, left: 46, width: 14, height: 14, borderRadius: 7, backgroundColor: '#E5A93B'},
+  heroDotTwo: {position: 'absolute', bottom: 39, left: 55, width: 9, height: 9, borderRadius: 5, backgroundColor: '#8BA88A'},
+  welcomeEyebrow: {textAlign: 'center', color: '#805A14', fontWeight: '800', fontSize: 11, letterSpacing: 1.5, marginTop: 6},
+  welcomeTitle: {color: '#28422B', fontSize: 32, lineHeight: 38, fontWeight: '900', textAlign: 'center', marginTop: 10},
+  welcomeCopy: {color: '#6B786B', fontSize: 15, lineHeight: 23, textAlign: 'center', marginTop: 10},
+  welcomePoints: {gap: 10, marginTop: 22, marginBottom: 22, padding: 16, borderRadius: 16, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E5E2D8'},
+  welcomePoint: {color: '#28422B', fontSize: 13, fontWeight: '600'},
+  welcomeButton: {marginTop: 2},
+  welcomeFootnote: {color: '#6B786B', fontSize: 11, lineHeight: 17, textAlign: 'center', marginTop: 10},
   header: {
     marginBottom: 16,
   },
   brandTitle: {
     fontSize: 28,
     fontWeight: '900',
-    color: '#38BDF8',
+    color: '#588157',
     letterSpacing: 2,
   },
   stepTitle: {
     fontSize: 14,
-    color: '#94A3B8',
+    color: '#6B786B',
     marginTop: 4,
     fontWeight: '500',
   },
   progressBar: {
     height: 4,
-    backgroundColor: '#1E293B',
+    backgroundColor: '#FFFFFF',
     borderRadius: 2,
     marginTop: 10,
     overflow: 'hidden',
   },
   progressFill: {
     height: '100%',
-    backgroundColor: '#38BDF8',
+    backgroundColor: '#588157',
   },
   sectionHeader: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#F8FAFC',
+    color: '#28422B',
     marginBottom: 8,
   },
   sectionHint: {
     fontSize: 12,
-    color: '#64748B',
+    color: '#6B786B',
     marginBottom: 12,
     lineHeight: 16,
   },
@@ -538,19 +609,19 @@ const styles = StyleSheet.create({
     marginTop: 14,
     paddingTop: 12,
     borderTopWidth: 1,
-    borderTopColor: '#334155',
+    borderTopColor: '#E5E2D8',
   },
   switchTextContainer: {
     flex: 1,
     paddingRight: 12,
   },
   switchLabel: {
-    color: '#E2E8F0',
+    color: '#28422B',
     fontSize: 14,
     fontWeight: '600',
   },
   switchSubtext: {
-    color: '#64748B',
+    color: '#6B786B',
     fontSize: 11,
     marginTop: 2,
   },

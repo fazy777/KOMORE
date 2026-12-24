@@ -107,8 +107,8 @@ export const RoutineLoggerScreen: React.FC<Props> = ({ navigation }) => {
           },
         ]
       );
-    } catch (e) {
-      Alert.alert('Error', 'Failed to save routine log.');
+    } catch (e: any) {
+      Alert.alert('Could not save session', e?.message || 'Check your internet connection and try again. Your session was not saved.');
     } finally {
       setSaving(false);
     }
@@ -206,8 +206,8 @@ export const RoutineLoggerScreen: React.FC<Props> = ({ navigation }) => {
             testID="switch-completed"
             value={completedSuccessfully}
             onValueChange={setCompletedSuccessfully}
-            trackColor={{ false: '#334155', true: '#0284C7' }}
-            thumbColor={completedSuccessfully ? '#38BDF8' : '#94A3B8'}
+            trackColor={{ false: '#D7D8CC', true: '#28422B' }}
+            thumbColor={completedSuccessfully ? '#588157' : '#6B786B'}
           />
         </View>
       </Card>
@@ -228,7 +228,7 @@ export const RoutineLoggerScreen: React.FC<Props> = ({ navigation }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#090D16',
+    backgroundColor: '#F7F5EE',
   },
   contentContainer: {
     padding: 16,
@@ -237,12 +237,12 @@ const styles = StyleSheet.create({
   cardHeader: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#F8FAFC',
+    color: '#28422B',
     marginBottom: 4,
   },
   sublabel: {
     fontSize: 12,
-    color: '#64748B',
+    color: '#6B786B',
     marginBottom: 10,
   },
   row: {
@@ -259,8 +259,8 @@ const styles = StyleSheet.create({
   },
   ratingPill: {
     flex: 1,
-    backgroundColor: '#0F172A',
-    borderColor: '#334155',
+    backgroundColor: '#FFFFFF',
+    borderColor: '#D7D8CC',
     borderWidth: 1,
     paddingVertical: 10,
     marginHorizontal: 3,
@@ -268,16 +268,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   ratingPillActive: {
-    borderColor: '#38BDF8',
-    backgroundColor: 'rgba(56, 189, 248, 0.15)',
+    borderColor: '#588157',
+    backgroundColor: 'rgba(88, 129, 87, 0.12)',
   },
   ratingPillText: {
-    color: '#94A3B8',
+    color: '#6B786B',
     fontWeight: '700',
     fontSize: 14,
   },
   ratingPillTextActive: {
-    color: '#38BDF8',
+    color: '#588157',
   },
   switchRow: {
     flexDirection: 'row',
@@ -286,10 +286,10 @@ const styles = StyleSheet.create({
     marginTop: 12,
     paddingTop: 12,
     borderTopWidth: 1,
-    borderTopColor: '#334155',
+    borderTopColor: '#E5E2D8',
   },
   switchLabel: {
-    color: '#E2E8F0',
+    color: '#28422B',
     fontSize: 14,
     fontWeight: '600',
   },

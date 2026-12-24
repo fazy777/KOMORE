@@ -6,7 +6,8 @@ import { Button, Chip } from '../../components/FormControls';
 import { colors } from '../../components/theme';
 import { ClassItem } from '../../types/schedule';
 import { SchedulingStackParamList } from '../scheduling/navigationTypes';
-import { listClasses } from './classService';
+import {listClasses} from './classService';
+import {connectGoogleCalendar, syncGoogleCalendar} from './googleCalendarService';
 
 type Props = NativeStackScreenProps<SchedulingStackParamList, 'ClassList'>;
 
@@ -15,12 +16,44 @@ const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 export default function ClassListScreen({ navigation }: Props): React.JSX.Element {
   const [day, setDay] = useState(1);
   const [classes, setClasses] = useState<ClassItem[]>([]);
+  const [calendarBusy, setCalendarBusy] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
       listClasses().then(setClasses);
     }, []),
   );
+
+  const connectCalendar = async () => {
+    setCalendarBusy(true);
+    try {
+      await connectGoogleCalendar();
+      const summary = await syncGoogleCalendar();
+      const refreshed = await listClasses();
+      setClasses(refreshed);
+      Alert.alert(
+        'Google Calendar synced',
+        `${summary.added} added · ${summary.updated} updated${summary.skipped ? ` · ${summary.skipped} skipped` : ''}. Calendar events are imported as one-off classes.`,
+      );
+    } catch (error: any) {
+      Alert.alert('Google Calendar', error?.message || 'Could not connect or sync Google Calendar.');
+    } finally {
+      setCalendarBusy(false);
+    }
+  };
+
+  const syncCalendar = async () => {
+    setCalendarBusy(true);
+    try {
+      const summary = await syncGoogleCalendar();
+      setClasses(await listClasses());
+      Alert.alert('Google Calendar synced', `${summary.added} added · ${summary.updated} updated${summary.skipped ? ` · ${summary.skipped} skipped` : ''}.`);
+    } catch (error: any) {
+      Alert.alert('Google Calendar', error?.message || 'Could not sync Google Calendar.');
+    } finally {
+      setCalendarBusy(false);
+    }
+  };
 
   const weekly = classes.filter(c => !c.specificDate && c.dayOfWeek === day);
   const oneOff = classes.filter(c => c.specificDate);
@@ -69,13 +102,14 @@ export default function ClassListScreen({ navigation }: Props): React.JSX.Elemen
 
       <Button title="+ Add class" variant="primary" onPress={() => navigation.navigate('ClassForm')} />
       <Button
-        title="Connect Google Calendar"
-        onPress={() =>
-          Alert.alert(
-            'Google Calendar',
-            'Calendar sync needs Google sign-in and the backend. It will be connected once those are ready.',
-          )
-        }
+        title={calendarBusy ? 'Connecting…' : 'Connect and import Google Calendar'}
+        onPress={() => void connectCalendar()}
+        disabled={calendarBusy}
+      />
+      <Button
+        title={calendarBusy ? 'Syncing…' : 'Sync Google Calendar'}
+        onPress={() => void syncCalendar()}
+        disabled={calendarBusy}
       />
     </ScrollView>
   );

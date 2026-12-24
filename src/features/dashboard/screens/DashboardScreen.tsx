@@ -12,6 +12,7 @@ import { RootStackParamList } from '../../../types/navigation';
 import { UserProfile } from '../../../types/profile';
 import { RoutineLogEntry } from '../../../types/routine';
 import { ProfileRepository } from '../../../services/profileRepository';
+import {supabase} from '../../../config/supabase';
 import { RoutineRepository } from '../../../services/routineRepository';
 import { Card } from '../../../components/Card';
 import { Badge } from '../../../components/Badge';
@@ -24,10 +25,14 @@ export const DashboardScreen: React.FC<Props> = ({ navigation }) => {
   const [recentLogs, setRecentLogs] = useState<RoutineLogEntry[]>([]);
 
   const loadData = useCallback(async () => {
-    const p = await ProfileRepository.getProfile();
-    const l = await RoutineRepository.getLogs();
-    setProfile(p);
-    setRecentLogs(l.slice(0, 3));
+    try {
+      const [p, l] = await Promise.all([ProfileRepository.getProfile(), RoutineRepository.getLogs()]);
+      setProfile(p);
+      setRecentLogs(l.slice(0, 3));
+    } catch (error) {
+      console.warn('Could not load cloud study sessions:', error);
+      setRecentLogs([]);
+    }
   }, []);
 
   useEffect(() => {
@@ -36,67 +41,10 @@ export const DashboardScreen: React.FC<Props> = ({ navigation }) => {
     return unsub;
   }, [navigation, loadData]);
 
-  const handleSeedSampleData = async () => {
-    const sampleEntries: Omit<RoutineLogEntry, 'id' | 'createdAt'>[] = [
-      {
-        studentId: profile?.id || 'std_demo',
-        title: 'Compiler Design - Parsing & ASTs',
-        date: new Date(Date.now() - 3600000 * 4).toISOString(),
-        timeOfDayBlock: 'morning',
-        durationMinutes: 50,
-        retentionSpanMinutes: 45,
-        focusRating: 5,
-        bottleneckCategory: 'none',
-        completedSuccessfully: true,
-      },
-      {
-        studentId: profile?.id || 'std_demo',
-        title: 'Operating Systems - Concurrency Primitives',
-        date: new Date(Date.now() - 3600000 * 24).toISOString(),
-        timeOfDayBlock: 'afternoon',
-        durationMinutes: 45,
-        retentionSpanMinutes: 25,
-        focusRating: 2,
-        bottleneckCategory: 'commute_exhaustion',
-        bottleneckNotes: 'Stuck in bus for 1 hour before session, low alertness',
-        completedSuccessfully: false,
-      },
-      {
-        studentId: profile?.id || 'std_demo',
-        title: 'Database Management Systems - Normalization',
-        date: new Date(Date.now() - 3600000 * 48).toISOString(),
-        timeOfDayBlock: 'early_morning',
-        durationMinutes: 60,
-        retentionSpanMinutes: 55,
-        focusRating: 5,
-        bottleneckCategory: 'none',
-        completedSuccessfully: true,
-      },
-      {
-        studentId: profile?.id || 'std_demo',
-        title: 'Software Engineering - Sprint Planning',
-        date: new Date(Date.now() - 3600000 * 72).toISOString(),
-        timeOfDayBlock: 'evening',
-        durationMinutes: 40,
-        retentionSpanMinutes: 20,
-        focusRating: 3,
-        bottleneckCategory: 'phone_distraction',
-        bottleneckNotes: 'Group chat notifications interrupted twice',
-        completedSuccessfully: true,
-      },
-    ];
-
-    for (const entry of sampleEntries) {
-      await RoutineRepository.addLog(entry);
-    }
-    await loadData();
-    Alert.alert('Demo Data Added', '4 realistic study sessions have been added to your Activity Log.');
-  };
-
   const handleResetProfile = () => {
     Alert.alert(
-      'Reset Profile & Onboarding',
-      'This will clear your local student profile and return to the onboarding flow.',
+      'Clear this device for another user?',
+      'This signs out and clears this device’s profile, timer, proof photo and local settings. Your cloud study history stays with your account.',
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -104,7 +52,8 @@ export const DashboardScreen: React.FC<Props> = ({ navigation }) => {
           style: 'destructive',
           onPress: async () => {
             await ProfileRepository.clearProfile();
-            navigation.replace('Onboarding');
+            await supabase.auth.signOut();
+            navigation.replace('Auth');
           },
         },
       ]
@@ -127,7 +76,7 @@ export const DashboardScreen: React.FC<Props> = ({ navigation }) => {
           </View>
           <Badge
             label={isDayScholar ? 'Day Scholar' : 'Hostel Resident'}
-            tone={isDayScholar ? 'info' : 'purple'}
+            tone={isDayScholar ? 'info' : 'warning'}
           />
         </View>
 
@@ -168,53 +117,48 @@ export const DashboardScreen: React.FC<Props> = ({ navigation }) => {
         </View>
       </Card>
 
-      {/* Quick Action Navigation Buttons */}
       <View style={styles.actionsGrid}>
         <Button
-          testID="btn-nav-log-routine"
-          title="+ Log Study Session"
+          testID="btn-nav-focus"
+          title="Start a focus timer"
           variant="primary"
-          onPress={() => navigation.navigate('RoutineLog')}
+          onPress={() => navigation.navigate('Timer' as never)}
           style={styles.actionBtn}
         />
+        <TouchableOpacity
+          testID="btn-nav-log-routine"
+          style={styles.logAction}
+          onPress={() => navigation.navigate('RoutineLog')}>
+          <Text style={styles.logActionTitle}>+ Log a completed study session</Text>
+          <Text style={styles.logActionCopy}>Record study you have already done. This does not start the timer.</Text>
+        </TouchableOpacity>
         <Button
-          testID="btn-nav-analytics"
-          title="Focus Analytics & Insights"
-          variant="secondary"
-          onPress={() => navigation.navigate('RoutineAnalytics')}
+          title="Add photo proof"
+          variant="outline"
+          onPress={() => navigation.navigate('Proof')}
           style={styles.actionBtn}
         />
-        <Button
-          testID="btn-nav-schedule"
-          title="Classes, Tasks & Timetable"
-          variant="secondary"
-          onPress={() => navigation.navigate('Scheduling')}
-          style={styles.actionBtn}
-        />
-        <Button title="Start Countdown Focus" variant="primary" onPress={() => navigation.navigate('Focus')} style={styles.actionBtn} />
-        <Button title="Submit Photo Task Proof" variant="secondary" onPress={() => navigation.navigate('Proof')} style={styles.actionBtn} />
-        <Button title="Offline Toolkit: Account, Reminders & Blocking" variant="secondary" onPress={() => navigation.navigate('OfflineHub')} style={styles.actionBtn} />
       </View>
 
       {/* Recent Activity Log Preview */}
       <Card>
         <View style={styles.rowBetween}>
           <Text style={styles.cardTitle}>Recent Focus Executions</Text>
-          <TouchableOpacity onPress={() => navigation.navigate('RoutineAnalytics')}>
+          <TouchableOpacity onPress={() => navigation.navigate('Analytics' as never)}>
             <Text style={styles.linkText}>View Full History</Text>
           </TouchableOpacity>
         </View>
 
         {recentLogs.length === 0 ? (
           <View style={styles.emptyContainer}>
-            <Text style={styles.emptyText}>No routines logged yet.</Text>
+            <Text style={styles.emptyText}>No study sessions yet.</Text>
             <Text style={styles.emptySubtext}>
-              Track your focus sessions to discover peak performance hours.
+              Your completed focus rounds and manually logged study sessions will appear here.
             </Text>
             <Button
-              title="Populate Demo Data"
+              title="Log your first study session"
               variant="outline"
-              onPress={handleSeedSampleData}
+              onPress={() => navigation.navigate('RoutineLog')}
               style={styles.demoButton}
             />
           </View>
@@ -253,7 +197,7 @@ export const DashboardScreen: React.FC<Props> = ({ navigation }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#090D16',
+    backgroundColor: '#F7F5EE',
   },
   contentContainer: {
     padding: 16,
@@ -261,7 +205,7 @@ const styles = StyleSheet.create({
   },
   profileCard: {
     borderLeftWidth: 4,
-    borderLeftColor: '#38BDF8',
+    borderLeftColor: '#588157',
   },
   profileHeader: {
     flexDirection: 'row',
@@ -269,23 +213,23 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
   },
   studentName: {
-    color: '#F8FAFC',
+    color: '#28422B',
     fontSize: 20,
     fontWeight: '800',
   },
   studentEmail: {
-    color: '#94A3B8',
+    color: '#6B786B',
     fontSize: 13,
     marginTop: 2,
   },
   studentUni: {
-    color: '#38BDF8',
+    color: '#588157',
     fontSize: 12,
     marginTop: 2,
   },
   profileDivider: {
     height: 1,
-    backgroundColor: '#334155',
+    backgroundColor: '#E5E2D8',
     marginVertical: 12,
   },
   rulesGrid: {
@@ -296,12 +240,12 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   ruleLabel: {
-    color: '#64748B',
+    color: '#6B786B',
     fontSize: 11,
     fontWeight: '600',
   },
   ruleValue: {
-    color: '#E2E8F0',
+    color: '#28422B',
     fontSize: 13,
     fontWeight: '600',
     marginTop: 2,
@@ -313,8 +257,18 @@ const styles = StyleSheet.create({
   actionBtn: {
     width: '100%',
   },
+  logAction: {
+    width: '100%',
+    padding: 14,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#E5A93B',
+    backgroundColor: '#FFF4D8',
+  },
+  logActionTitle: {color: '#28422B', fontSize: 15, fontWeight: '800'},
+  logActionCopy: {color: '#6B786B', fontSize: 12, lineHeight: 17, marginTop: 4},
   cardTitle: {
-    color: '#F8FAFC',
+    color: '#28422B',
     fontSize: 16,
     fontWeight: '700',
   },
@@ -325,7 +279,7 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   linkText: {
-    color: '#38BDF8',
+    color: '#588157',
     fontSize: 12,
     fontWeight: '600',
   },
@@ -334,12 +288,12 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
   },
   emptyText: {
-    color: '#CBD5E1',
+    color: '#647363',
     fontWeight: '600',
     fontSize: 14,
   },
   emptySubtext: {
-    color: '#64748B',
+    color: '#6B786B',
     fontSize: 12,
     marginTop: 4,
     textAlign: 'center',
@@ -353,19 +307,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: '#334155',
+    borderBottomColor: '#E5E2D8',
   },
   logLeft: {
     flex: 1,
     marginRight: 8,
   },
   logTitle: {
-    color: '#F1F5F9',
+    color: '#28422B',
     fontSize: 14,
     fontWeight: '600',
   },
   logSubtitle: {
-    color: '#64748B',
+    color: '#6B786B',
     fontSize: 11,
     marginTop: 2,
   },
@@ -374,6 +328,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   resetButton: {
-    borderColor: '#475569',
+    borderColor: '#647363',
   },
 });

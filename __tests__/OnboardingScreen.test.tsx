@@ -1,28 +1,25 @@
 import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
-import { OnboardingScreen } from '../src/features/onboarding/screens/OnboardingScreen';
+import {OnboardingScreen} from '../src/features/onboarding/screens/OnboardingScreen';
 
 describe('OnboardingScreen Component', () => {
-  const mockNavigation: any = {
-    replace: jest.fn(),
-    navigate: jest.fn(),
-    goBack: jest.fn(),
-  };
+  const mockNavigation: any = {replace: jest.fn(), navigate: jest.fn(), goBack: jest.fn()};
 
-  it('renders Step 1 baseline inputs correctly with ReactTestRenderer', async () => {
+  it('shows a branded welcome before profile setup', async () => {
     let tree: any;
     await ReactTestRenderer.act(async () => {
-      tree = ReactTestRenderer.create(
-        <OnboardingScreen navigation={mockNavigation} route={{} as any} />
-      );
+      tree = ReactTestRenderer.create(<OnboardingScreen navigation={mockNavigation} route={{} as any} />);
     });
 
-    expect(tree).toBeDefined();
-    const str = JSON.stringify(tree.toJSON());
-    expect(str).toContain('Student Archetype');
-    expect(str).toContain('Baseline Identity');
-    expect(str).toContain('Day Scholar');
-    expect(str).toContain('Hostel Resident');
-    expect(str).toContain('Next Step');
+    expect(JSON.stringify(tree.toJSON())).toContain('Make room for your focus.');
+    const start = tree.root.findByProps({testID: 'btn-start-onboarding'});
+    await ReactTestRenderer.act(async () => start.props.onPress());
+
+    const content = JSON.stringify(tree.toJSON());
+    expect(content).toContain('Student Archetype');
+    expect(content).toContain('Baseline Identity');
+    expect(content).toContain('Day Scholar');
+    expect(content).toContain('Hostel Resident');
+    expect(content).toContain('Next Step');
   });
 });
