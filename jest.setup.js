@@ -21,6 +21,14 @@ const mockAsyncStorage = {
 };
 
 jest.mock('@react-native-async-storage/async-storage', () => mockAsyncStorage);
+jest.mock('react-native-fs', () => ({readFile: jest.fn()}));
+jest.mock('@react-native-google-signin/google-signin', () => ({
+  GoogleSignin: {
+    configure: jest.fn(),
+    hasPlayServices: jest.fn(async () => true),
+    signIn: jest.fn(async () => ({type: 'cancelled'})),
+  },
+}));
 
 // Mock react-native-safe-area-context
 const mockSafeArea = require('react-native-safe-area-context/jest/mock');
